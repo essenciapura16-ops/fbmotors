@@ -19,7 +19,7 @@ export function Header() {
     <header className="site-header">
       <div className="container">
         <Link href="/" className="logo-link" aria-label={`${site.name} – página inicial`}>
-          <Logo height={42} />
+          <Logo height={58} />
         </Link>
         <nav className="nav-plain" aria-label="Principal">
           {NAV.map((n) => (
@@ -50,7 +50,7 @@ export function Footer() {
     <footer className="site-footer v3">
       <div className="container footer-v3">
         <div className="footer-brand">
-          <Logo height={56} />
+          <Logo height={64} />
           <p className="muted">{site.slogan}.</p>
         </div>
         <div className="footer-contact">

@@ -48,7 +48,7 @@ export default async function HomePage() {
           name: site.name,
           slogan: site.slogan,
           url: base,
-          logo: `${base}/logo-fb-motors.png`,
+          logo: `${base}/logo-fb-motors-v2.png`,
           telephone: "+" + site.whatsapp.number,
           email: site.email,
           sameAs: [site.instagram.url],
