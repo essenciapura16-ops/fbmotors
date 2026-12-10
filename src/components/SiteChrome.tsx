@@ -3,6 +3,7 @@ import { site, whatsappLink } from "@/config/site";
 import { OpenConsentButton } from "./ConsentManager";
 import { InstagramIcon, PinIcon, WhatsIcon } from "./icons";
 import Logo from "./Logo";
+import MobileMenu from "./MobileMenu";
 import WhatsForm from "./WhatsForm";
 
 const NAV = [
@@ -36,20 +37,7 @@ export function Header() {
           >
             <WhatsIcon /> {site.whatsapp.display}
           </a>
-          <details className="mobile-menu">
-            <summary aria-label="Abrir menu">
-              <span />
-              <span />
-              <span />
-            </summary>
-            <nav aria-label="Menu">
-              {NAV.map((n) => (
-                <Link key={n.href} href={n.href}>
-                  {n.label}
-                </Link>
-              ))}
-            </nav>
-          </details>
+          <MobileMenu items={NAV} />
         </div>
       </div>
     </header>
