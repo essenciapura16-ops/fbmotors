@@ -1962,7 +1962,7 @@ html:has([data-hero]):not([data-scrolled="true"]) .site-header {
 .logo-img {
   display: block;
   height: auto;
-  max-height: 58px;
+  max-height: 42px;
   width: auto;
 }
 .nav-plain {
@@ -2051,7 +2051,7 @@ html:has([data-hero]):not([data-scrolled="true"]) .site-header {
     display: none;
   }
   .logo-img {
-    max-height: 46px;
+    max-height: 34px;
   }
 }
 .mobile-menu summary {
@@ -2345,7 +2345,7 @@ html:has([data-hero]):not([data-scrolled="true"]) .site-header {
   }
 }
 .footer-brand .logo-img {
-  max-height: 64px;
+  max-height: 56px;
   margin-bottom: 1rem;
 }
 .footer-contact p {
