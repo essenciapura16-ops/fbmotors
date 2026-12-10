@@ -2884,3 +2884,154 @@ svg.fi {
   vertical-align: -3px;
   display: inline-block;
 }
+
+/* =====================================================================
+   Esteira de carros na faixa de abertura das páginas internas
+   ===================================================================== */
+.page-hero.has-car {
+  min-height: clamp(320px, 34vw, 440px);
+  display: flex;
+  align-items: center;
+}
+.page-hero.has-car .page-hero-grid {
+  position: relative;
+  z-index: 2;
+}
+.page-hero.has-car .page-hero-text {
+  max-width: min(640px, 52%);
+}
+.page-hero.has-car h1 {
+  font-size: clamp(2.4rem, 5.2vw, 4.4rem);
+}
+/* reflexo de luz passando devagar, como em lataria polida */
+.page-hero.has-car::after {
+  content: "";
+  position: absolute;
+  inset: -20% auto -20% -40%;
+  width: 35%;
+  background: linear-gradient(100deg, transparent, rgb(255 255 255 / 0.55), transparent);
+  transform: skewX(-18deg);
+  animation: hero-sheen 9s ease-in-out 1.2s infinite;
+  pointer-events: none;
+  z-index: 1;
+}
+@keyframes hero-sheen {
+  0% { left: -40%; }
+  55%, 100% { left: 120%; }
+}
+.hero-car {
+  position: absolute;
+  inset: 0 0 0 auto;
+  width: 56%;
+  z-index: 1;
+  -webkit-mask-image: linear-gradient(90deg, transparent 0%, #000 30%);
+  mask-image: linear-gradient(90deg, transparent 0%, #000 30%);
+}
+.hero-car-slide {
+  position: absolute;
+  inset: 0;
+  display: block;
+  animation: hero-car-in 0.9s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+}
+.hero-car-slide.leaving {
+  animation: hero-car-out 0.9s ease both;
+  pointer-events: none;
+}
+@keyframes hero-car-in {
+  from { opacity: 0; transform: translateX(8%) scale(1.03); }
+  to { opacity: 1; transform: none; }
+}
+@keyframes hero-car-out {
+  from { opacity: 1; transform: none; }
+  to { opacity: 0; transform: translateX(-6%); }
+}
+.hero-car-slide img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  object-position: center 60%;
+}
+.hero-car-tag {
+  position: absolute;
+  right: clamp(1rem, 3vw, 2.5rem);
+  bottom: clamp(1rem, 2.5vw, 1.8rem);
+  display: flex;
+  flex-direction: column;
+  gap: 0.1rem;
+  padding: 0.6rem 2.6rem 0.6rem 0.9rem;
+  background: rgb(255 255 255 / 0.92);
+  backdrop-filter: blur(6px);
+  border-left: 3px solid var(--accent-2);
+  border-radius: 8px;
+  color: var(--navy);
+  font-size: 0.85rem;
+  line-height: 1.25;
+  box-shadow: 0 8px 24px rgb(14 21 80 / 0.18);
+}
+.hero-car-tag strong {
+  font-size: 0.98rem;
+}
+.hero-car-tag span {
+  color: var(--accent);
+  font-weight: 700;
+}
+.hero-car-tag::after {
+  content: "→";
+  position: absolute;
+  right: 0.9rem;
+  top: 50%;
+  transform: translateY(-50%);
+  color: var(--accent-2);
+  font-weight: 700;
+  transition: transform 0.2s;
+}
+.hero-car-slide:hover .hero-car-tag::after {
+  transform: translate(4px, -50%);
+}
+.hero-car-next {
+  position: absolute;
+  right: clamp(1rem, 3vw, 2.5rem);
+  top: clamp(1rem, 2.5vw, 1.6rem);
+  z-index: 3;
+  width: 42px;
+  height: 42px;
+  border-radius: 50%;
+  border: 0;
+  background: rgb(255 255 255 / 0.9);
+  color: var(--navy);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  box-shadow: 0 6px 18px rgb(14 21 80 / 0.2);
+  transition: transform 0.2s, background 0.2s;
+}
+.hero-car-next:hover {
+  transform: scale(1.08);
+  background: #fff;
+}
+.hero-car-next:focus-visible {
+  outline: 3px solid var(--accent-2);
+  outline-offset: 2px;
+}
+@media (max-width: 760px) {
+  .page-hero.has-car {
+    display: block;
+    min-height: 0;
+    padding-bottom: 0;
+  }
+  .page-hero.has-car .page-hero-text {
+    max-width: none;
+  }
+  .hero-car {
+    position: relative;
+    width: auto;
+    height: 230px;
+    margin-top: 1.5rem;
+    -webkit-mask-image: linear-gradient(180deg, transparent 0%, #000 22%);
+    mask-image: linear-gradient(180deg, transparent 0%, #000 22%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .page-hero.has-car::after { animation: none; display: none; }
+  .hero-car-slide, .hero-car-slide.leaving { animation-duration: 0.01s; }
+}

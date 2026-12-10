@@ -2,6 +2,8 @@ import "server-only";
 import { and, asc, desc, eq, ilike, inArray, ne, or, sql, type SQL } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Vehicle, VehiclePhoto, VehicleType } from "@/db/schema";
+import { formatPrice } from "./format";
+import { thumbOf } from "./thumb";
 
 export type VehicleWithPhotos = Vehicle & { photos: VehiclePhoto[] };
 export const PAGE_SIZE = 12;
@@ -131,3 +133,32 @@ export async function adminGetVehicle(id: number): Promise<VehicleWithPhotos | n
 }
 
 export { formatKm, formatPrice, vehicleTitle } from "./format";
+
+export type HeroCar = { slug: string; title: string; price: string; type: VehicleType; url: string; thumb: string };
+
+/**
+ * Carros com foto para a faixa de abertura das páginas internas.
+ * Só dados leves (nome, preço e endereço da foto de capa); o navegador sorteia um e baixa
+ * apenas aquela foto.
+ */
+export async function heroPool(type?: VehicleType): Promise<HeroCar[]> {
+  const db = await getDb();
+  const v = schema.vehicles;
+  const rows = await db
+    .select()
+    .from(v)
+    .where(type ? and(publicFilter, eq(v.type, type)) : publicFilter)
+    .orderBy(desc(v.featured), desc(v.createdAt))
+    .limit(40);
+  const withCover = await attachPhotos(rows, 1);
+  return withCover
+    .filter((x) => x.photos.length > 0)
+    .map((x) => ({
+      slug: x.slug,
+      title: `${x.brand} ${x.model}`,
+      price: formatPrice(x.priceCents),
+      type: x.type,
+      url: x.photos[0].url,
+      thumb: thumbOf(x.photos[0].url),
+    }));
+}

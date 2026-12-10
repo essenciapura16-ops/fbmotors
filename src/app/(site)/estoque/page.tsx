@@ -44,7 +44,7 @@ export default async function EstoquePage({ searchParams }: { searchParams: SP }
 
   return (
     <>
-    <PageHero eyebrow="Estoque" title={heading}>
+    <PageHero eyebrow="Estoque" title={heading} carType={query.tipo}>
       <p>
         {total} {total === 1 ? "veículo disponível" : "veículos disponíveis"} com fotos reais. Achou o seu? Chama no
         WhatsApp.
