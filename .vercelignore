@@ -1,0 +1,10 @@
+.data
+.env
+.env.*
+!.env.example
+node_modules
+.next
+backups
+videos
+*.tsbuildinfo
+.claude
