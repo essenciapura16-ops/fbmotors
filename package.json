@@ -1,0 +1,51 @@
+{
+  "name": "fb-motors-site",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Site da FB Motors – seminovos em Ingleses, Florianópolis/SC",
+  "engines": {
+    "node": ">=20.9"
+  },
+  "scripts": {
+    "dev": "next dev",
+    "build": "next build",
+    "start": "next start",
+    "typecheck": "tsc --noEmit",
+    "db:generate": "drizzle-kit generate",
+    "db:migrate": "node --env-file-if-exists=.env.local --experimental-strip-types scripts/migrate.ts",
+    "db:seed-dev": "node --experimental-strip-types scripts/seed-dev.ts",
+    "db:import-site-atual": "node --experimental-strip-types scripts/import-site-atual-dev.ts",
+    "brands:fetch": "node --experimental-strip-types scripts/fetch-brand-logos.ts",
+    "media:thumbs-dev": "node --experimental-strip-types scripts/make-thumbs-dev.ts",
+    "admin:create": "node --env-file-if-exists=.env.local --experimental-strip-types scripts/create-admin.ts",
+    "audit:deps": "npm audit --omit=dev",
+    "audit:secrets": "node scripts/scan-secrets.mjs",
+    "audit:headers": "node scripts/check-headers.mjs",
+    "audit:site": "node scripts/check-site.mjs"
+  },
+  "dependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "@node-rs/argon2": "2.2.2",
+    "@vercel/blob": "2.9.0",
+    "drizzle-orm": "0.45.4",
+    "next": "16.4.6",
+    "postgres": "4.2.0",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "server-only": "0.0.1",
+    "sharp": "0.35.6",
+    "zod": "4.6.7"
+  },
+  "overrides": {
+    "zod": "$zod",
+    "esbuild": "^0.25.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.11",
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "drizzle-kit": "0.31.11",
+    "typescript": "5.9.3"
+  }
+}

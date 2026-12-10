@@ -1,0 +1,32 @@
+# dependências
+node_modules/
+
+# build
+.next/
+out/
+*.tsbuildinfo
+next-env.d.ts
+
+# segredos e variáveis de ambiente – NUNCA versionar
+.env
+.env.*
+!.env.example
+
+# dados locais de desenvolvimento (banco PGlite e fotos enviadas)
+.data/
+
+# backups de banco
+backups/
+*.sql.gz
+*.dump
+
+# vercel
+.vercel/
+
+# sistema
+.DS_Store
+Thumbs.db
+npm-debug.log*
+
+# configurações locais do Claude Code
+.claude/settings.local.json

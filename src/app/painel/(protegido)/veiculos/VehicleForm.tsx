@@ -1,0 +1,132 @@
+"use client";
+
+import { useActionState } from "react";
+import type { Vehicle } from "@/db/schema";
+import { saveVehicleAction } from "../../actions";
+
+const year = new Date().getFullYear();
+
+export default function VehicleForm({ csrf, v }: { csrf: string; v?: Vehicle }) {
+  const [state, action, pending] = useActionState(saveVehicleAction, undefined);
+  const price = v?.priceCents != null ? String(Math.round(v.priceCents / 100)) : "";
+
+  return (
+    <form action={action} className="panel">
+      <input type="hidden" name="csrf" value={csrf} />
+      {v && <input type="hidden" name="id" value={v.id} />}
+      {state?.error && (
+        <div className="alert alert-error" role="alert">
+          {state.error}
+        </div>
+      )}
+
+      <div className="form-grid">
+        <div className="field">
+          <label htmlFor="type">Tipo *</label>
+          <select id="type" name="type" className="input" defaultValue={v?.type ?? "carro"} required>
+            <option value="carro">Carro</option>
+            <option value="moto">Moto</option>
+          </select>
+        </div>
+        <div className="field">
+          <label htmlFor="brand">Marca *</label>
+          <input id="brand" name="brand" className="input" required maxLength={40} defaultValue={v?.brand} placeholder="Ex.: Jeep" />
+        </div>
+        <div className="field">
+          <label htmlFor="model">Modelo *</label>
+          <input id="model" name="model" className="input" required maxLength={60} defaultValue={v?.model} placeholder="Ex.: Compass" />
+        </div>
+        <div className="field">
+          <label htmlFor="version">Versão</label>
+          <input id="version" name="version" className="input" maxLength={80} defaultValue={v?.version} placeholder="Ex.: Longitude 2.0 TD 4x4" />
+        </div>
+        <div className="field">
+          <label htmlFor="yearFab">Ano fabricação *</label>
+          <input id="yearFab" name="yearFab" type="number" className="input" required min={1950} max={year + 1} defaultValue={v?.yearFab} />
+        </div>
+        <div className="field">
+          <label htmlFor="yearModel">Ano modelo *</label>
+          <input id="yearModel" name="yearModel" type="number" className="input" required min={1950} max={year + 2} defaultValue={v?.yearModel} />
+        </div>
+        <div className="field">
+          <label htmlFor="km">Quilometragem *</label>
+          <input id="km" name="km" type="number" className="input" required min={0} max={2000000} step={1} defaultValue={v?.km} />
+        </div>
+        <div className="field">
+          <label htmlFor="price">Preço (R$) – vazio = “Consulte”</label>
+          <input
+            id="price"
+            name="price"
+            className="input"
+            inputMode="decimal"
+            maxLength={16}
+            pattern="^(R\$\s?)?[\d.]{1,12}(,\d{1,2})?$"
+            defaultValue={price}
+            placeholder="Ex.: 122990"
+          />
+        </div>
+        <div className="field">
+          <label htmlFor="transmission">Câmbio</label>
+          <input id="transmission" name="transmission" className="input" maxLength={30} list="transmissions" defaultValue={v?.transmission} />
+          <datalist id="transmissions">
+            <option value="Manual" />
+            <option value="Automático" />
+            <option value="CVT" />
+            <option value="Automatizado" />
+          </datalist>
+        </div>
+        <div className="field">
+          <label htmlFor="fuel">Combustível</label>
+          <input id="fuel" name="fuel" className="input" maxLength={30} list="fuels" defaultValue={v?.fuel} />
+          <datalist id="fuels">
+            <option value="Flex" />
+            <option value="Gasolina" />
+            <option value="Diesel" />
+            <option value="Híbrido" />
+            <option value="Elétrico" />
+          </datalist>
+        </div>
+        <div className="field">
+          <label htmlFor="color">Cor</label>
+          <input id="color" name="color" className="input" maxLength={30} defaultValue={v?.color} />
+        </div>
+        <div className="field">
+          <label htmlFor="status">Situação *</label>
+          <select id="status" name="status" className="input" defaultValue={v?.status ?? "disponivel"}>
+            <option value="disponivel">Disponível</option>
+            <option value="reservado">Reservado</option>
+            <option value="vendido">Vendido (sai do estoque público)</option>
+          </select>
+        </div>
+        <div className="field full">
+          <label htmlFor="description">Descrição</label>
+          <textarea id="description" name="description" className="input" maxLength={3000} rows={5} defaultValue={v?.description} />
+        </div>
+        <div className="field full">
+          <label htmlFor="features">Opcionais (um por linha)</label>
+          <textarea
+            id="features"
+            name="features"
+            className="input"
+            maxLength={3000}
+            rows={5}
+            defaultValue={v?.features.join("\n")}
+            placeholder={"Ar-condicionado\nDireção elétrica\nCentral multimídia"}
+          />
+        </div>
+        <label className="check">
+          <input type="checkbox" name="published" defaultChecked={v?.published ?? false} /> Publicar no site
+        </label>
+        <label className="check">
+          <input type="checkbox" name="featured" defaultChecked={v?.featured ?? false} /> Destaque / oferta
+        </label>
+      </div>
+
+      <div style={{ marginTop: "1.5rem" }}>
+        <button className="btn btn-primary" type="submit" disabled={pending}>
+          {pending ? "Salvando…" : v ? "Salvar alterações" : "Cadastrar e adicionar fotos"}
+        </button>
+      </div>
+    </form>
+  );
+}
