@@ -27,6 +27,9 @@ async function attachPhotos(list: Vehicle[], maxPhotos: number | boolean = false
 }
 
 // Visitantes só enxergam veículos publicados que não foram vendidos.
+/** Veículos com foto primeiro; os sem foto vão para o fim de qualquer ordenação pública. */
+const withPhotoFirst = sql`exists (select 1 from ${schema.vehiclePhotos} p where p.vehicle_id = ${schema.vehicles.id}) desc`;
+
 const publicFilter = and(eq(schema.vehicles.published, true), ne(schema.vehicles.status, "vendido"));
 
 export async function listPublicVehicles(opts: {
@@ -43,14 +46,16 @@ export async function listPublicVehicles(opts: {
     const term = `%${likeEscape(opts.q)}%`;
     where.push(or(ilike(v.brand, term), ilike(v.model, term), ilike(v.version, term))!);
   }
-  const orderBy =
-    opts.order === "menor-preco"
+  const orderBy = [
+    withPhotoFirst,
+    ...(opts.order === "menor-preco"
       ? [sql`${v.priceCents} asc nulls last`]
       : opts.order === "maior-preco"
         ? [sql`${v.priceCents} desc nulls last`]
         : opts.order === "menor-km"
           ? [asc(v.km)]
-          : [desc(v.featured), desc(v.createdAt)];
+          : [desc(v.featured), desc(v.createdAt)]),
+  ];
 
   const page = Math.max(1, opts.page ?? 1);
   const [{ count }] = await db
@@ -74,7 +79,7 @@ export async function listFeatured(limit = 6): Promise<VehicleWithPhotos[]> {
     .select()
     .from(schema.vehicles)
     .where(publicFilter)
-    .orderBy(desc(schema.vehicles.featured), desc(schema.vehicles.createdAt))
+    .orderBy(withPhotoFirst, desc(schema.vehicles.featured), desc(schema.vehicles.createdAt))
     .limit(limit);
   return attachPhotos(rows, 5);
 }
