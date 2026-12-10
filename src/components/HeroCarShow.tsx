@@ -60,7 +60,7 @@ export default function HeroCarShow({ pool }: { pool: HeroCar[] }) {
   const current = useRef<string | null>(null);
   const pathname = usePathname();
   const search = useSearchParams().toString();
-  const keep = Math.min(12, pool.length - 1);
+  const keep = 12; // memória compartilhada entre páginas (as motos não apagam o histórico dos carros)
 
   const show = useCallback(
     async (car: HeroCar) => {
