@@ -30,3 +30,6 @@ npm-debug.log*
 
 # configurações locais do Claude Code
 .claude/settings.local.json
+
+.vercel
+.env*
