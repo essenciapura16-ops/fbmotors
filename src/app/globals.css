@@ -3505,3 +3505,9 @@ form:has(select[name="kind"] option[value="cliente"]:checked) .only-supplier {
 .admin-table .btn-sm {
   white-space: nowrap;
 }
+.field-title {
+  font-weight: 700;
+}
+.check:has(input:disabled) {
+  color: var(--muted);
+}

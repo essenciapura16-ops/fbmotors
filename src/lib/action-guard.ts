@@ -5,7 +5,7 @@ import { log } from "@/lib/log";
 import { hit } from "@/lib/rate-limit";
 import { assertSameOrigin, SecurityError } from "@/lib/request";
 
-export type FormState = { error?: string; ok?: string; email?: string; secret?: string } | undefined;
+export type FormState = { error?: string; ok?: string; email?: string; secret?: string; id?: number } | undefined;
 export const GENERIC = "Não foi possível concluir a operação. Tente novamente.";
 
 /** Guarda comum de toda ação administrativa: origem, sessão, CSRF, limite de requisições e papel. */

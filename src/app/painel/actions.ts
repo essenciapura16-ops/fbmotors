@@ -13,7 +13,7 @@ import {
   destroySession,
   getSession,
 } from "@/lib/auth";
-import { captionProblem } from "@/lib/caption";
+import { captionProblem, defaultCaption } from "@/lib/caption";
 import { env } from "@/lib/env";
 import { log } from "@/lib/log";
 import { hashPassword, passwordProblem, verifyPassword } from "@/lib/password";
@@ -173,6 +173,8 @@ export async function saveVehicleAction(_prev: FormState, formData: FormData): P
   } catch (err) {
     return failure("vehicle.save_error", err);
   }
+  // no cadastro novo, a tela ainda envia as fotos e publica antes de sair
+  if (formData.get("stay") === "1") return { id: targetId };
   redirect(`/painel/veiculos/${targetId}?salvo=1`);
 }
 
@@ -285,7 +287,7 @@ export async function publishAction(formData: FormData): Promise<PublishResult> 
     }
     if (target !== "instagram" && target !== "facebook") return { status: "falhou", message: GENERIC };
 
-    const text = String(formData.get("caption") ?? "").replace(/\r\n/g, "\n").trim();
+    const text = (formData.get("auto") === "1" ? defaultCaption(v) : String(formData.get("caption") ?? "")).replace(/\r\n/g, "\n").trim();
     const problem = captionProblem(text);
     if (problem) return { status: "falhou", message: problem };
     const rl = await hit(`social:user:${session.user.id}`, 30, 60 * 60);

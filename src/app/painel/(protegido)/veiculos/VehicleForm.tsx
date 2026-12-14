@@ -1,14 +1,40 @@
 "use client";
 
-import { startTransition, useActionState } from "react";
+import Link from "next/link";
+import { startTransition, useActionState, useState } from "react";
 import type { Vehicle } from "@/db/schema";
 import { saveVehicleAction } from "../../actions";
+import NewVehicleExtras, { useNewVehicle, type Networks } from "./NewVehicleExtras";
 
 const year = new Date().getFullYear();
 
-export default function VehicleForm({ csrf, v }: { csrf: string; v?: Vehicle }) {
-  const [state, action, pending] = useActionState(saveVehicleAction, undefined);
+export default function VehicleForm({ csrf, v, networks }: { csrf: string; v?: Vehicle; networks?: Networks }) {
+  const [state, action, saving] = useActionState(saveVehicleAction, undefined);
+  const [photos, setPhotos] = useState<File[]>([]);
+  const created = useNewVehicle(csrf);
+  const pending = saving || created.busy !== "";
+  const error = state?.error ?? created.error;
   const price = v?.priceCents != null ? String(Math.round(v.priceCents / 100)) : "";
+
+  const siteBox = (
+    <label className="check">
+      <input type="checkbox" name="published" defaultChecked={v?.published ?? false} /> Publicar no site
+    </label>
+  );
+
+  // já cadastrou, mas alguma foto ou rede falhou: mostra o que faltou em vez do formulário (evita cadastrar duas vezes)
+  if (created.done) {
+    return (
+      <div className="panel stack">
+        <div className="alert alert-ok" role="status">Veículo cadastrado.</div>
+        <div className="alert alert-error" role="alert">{created.done.problems.map((p) => <div key={p}>{p}</div>)}</div>
+        <div className="page-actions">
+          <Link className="btn btn-primary" href={`/painel/veiculos/${created.done.id}`}>Ver veículo e fotos</Link>
+          <Link className="btn btn-ghost" href={`/painel/veiculos/${created.done.id}?aba=publicar`}>Publicar nas redes</Link>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <form
@@ -16,16 +42,12 @@ export default function VehicleForm({ csrf, v }: { csrf: string; v?: Vehicle }) 
       onSubmit={(e) => {
         e.preventDefault(); // se houver erro, mantém o que foi digitado
         const data = new FormData(e.currentTarget);
-        startTransition(() => action(data));
+        if (v) startTransition(() => action(data));
+        else void created.submit(data, photos);
       }}
     >
       <input type="hidden" name="csrf" value={csrf} />
       {v && <input type="hidden" name="id" value={v.id} />}
-      {state?.error && (
-        <div className="alert alert-error" role="alert">
-          {state.error}
-        </div>
-      )}
 
       <div className="form-grid">
         <div className="field">
@@ -121,17 +143,19 @@ export default function VehicleForm({ csrf, v }: { csrf: string; v?: Vehicle }) 
             placeholder={"Ar-condicionado\nDireção elétrica\nCentral multimídia"}
           />
         </div>
-        <label className="check">
-          <input type="checkbox" name="published" defaultChecked={v?.published ?? false} /> Publicar no site
-        </label>
+        {networks ? (
+          <NewVehicleExtras networks={networks} photos={photos} setPhotos={setPhotos} disabled={pending}>{siteBox}</NewVehicleExtras>
+        ) : siteBox}
         <label className="check">
           <input type="checkbox" name="featured" defaultChecked={v?.featured ?? false} /> Destaque / oferta
         </label>
       </div>
 
+      {error && <div className="alert alert-error form-msg" role="alert">{error}</div>}
+      {created.busy && <div className="alert alert-ok form-msg" role="status">{created.busy} Não feche esta página.</div>}
       <div style={{ marginTop: "1.5rem" }}>
         <button className="btn btn-primary" type="submit" disabled={pending}>
-          {pending ? "Salvando…" : v ? "Salvar alterações" : "Cadastrar e adicionar fotos"}
+          {pending ? "Salvando…" : v ? "Salvar alterações" : "Cadastrar veículo"}
         </button>
       </div>
     </form>
