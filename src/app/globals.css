@@ -3502,3 +3502,6 @@ a.tile:hover {
 form:has(select[name="kind"] option[value="cliente"]:checked) .only-supplier {
   display: none;
 }
+.admin-table .btn-sm {
+  white-space: nowrap;
+}

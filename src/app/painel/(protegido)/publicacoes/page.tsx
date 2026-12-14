@@ -1,3 +1,4 @@
+import Link from "next/link";
 import { desc } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth";
@@ -40,7 +41,12 @@ export default async function PublicacoesPage() {
   const connected = { instagram: channelConfigured("instagram"), facebook: channelConfigured("facebook") };
   return (
     <>
-      <PageHead title="Publicações" sub="Onde cada veículo está publicado. Marque vários e publique de uma vez, com a legenda automática." />
+      <PageHead title="Publicações" sub="Onde cada veículo está publicado. Use “+ Adicionar” em um veículo ou marque vários e publique de uma vez.">
+        <Link href="/painel/veiculos/novo" className="btn btn-primary btn-sm">+ Novo veículo</Link>
+      </PageHead>
+      {env.isProd && !(connected.instagram && connected.facebook) && (
+        <p className="muted">Falta conectar a conta da loja na Meta. Depois disso, o botão “+ Adicionar” aparece também nas colunas Instagram e Facebook.</p>
+      )}
       <PublishTable rows={rows} csrf={session.csrfToken} connected={connected} simulate={!env.isProd && !connected.instagram && !connected.facebook} />
     </>
   );

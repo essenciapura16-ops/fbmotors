@@ -27,11 +27,11 @@ export default function PublishTable({ rows, csrf, connected, simulate }: { rows
   const [busy, setBusy] = useState(false);
 
   const usable = (t: Target) => t === "site" || connected[t] || simulate;
-  const pending = (t: Target) => rows.filter((r) => picked.has(r.id) && (t === "site" ? !r.site : r.hasPhoto && !DONE.includes(r[t] ?? "")));
+  const canAdd = (r: PublishRow, t: Target) => (t === "site" ? !r.site : r.hasPhoto && !DONE.includes(r[t] ?? ""));
+  const pending = (t: Target) => rows.filter((r) => picked.has(r.id) && canAdd(r, t));
 
-  async function publish(t: Target) {
-    const list = pending(t);
-    if (!window.confirm(`Publicar ${list.length} veículo(s) no ${NAMES[t]}?`)) return;
+  async function publish(t: Target, list: PublishRow[]) {
+    if (!window.confirm(`Publicar ${list.length === 1 ? list[0].name : `${list.length} veículos`} no ${NAMES[t]}?`)) return;
     setBusy(true);
     const bad: string[] = [];
     for (const [i, r] of list.entries()) {
@@ -64,13 +64,23 @@ export default function PublishTable({ rows, csrf, connected, simulate }: { rows
     if (!next.delete(id)) next.add(id);
     return next;
   });
-  const badge = (status: string | null) => (status ? <span className={LABEL[status][1]}>{LABEL[status][0]}</span> : <span className="muted">—</span>);
+  const badge = (status: string | null) => (status ? <span className={LABEL[status][1]}>{LABEL[status][0]}</span> : null);
+  const cell = (r: PublishRow, t: Target, current: React.ReactNode) => {
+    const add = usable(t) && canAdd(r, t);
+    return (
+      <>
+        {current}{" "}
+        {add && <button type="button" className="btn btn-ghost btn-sm" aria-label={`Adicionar ${r.name} no ${NAMES[t]}`} disabled={busy} onClick={() => publish(t, [r])}>+ Adicionar</button>}
+        {!add && !current && <span className="muted">—</span>}
+      </>
+    );
+  };
 
   return (
     <>
       <div className="page-actions" style={{ marginBottom: "1rem" }}>
         {(Object.keys(NAMES) as Target[]).map((t) => (
-          <button key={t} type="button" className={`btn btn-sm ${t === "site" ? "btn-primary" : "btn-ghost"}`} disabled={busy || !usable(t) || pending(t).length === 0} onClick={() => publish(t)}>
+          <button key={t} type="button" className={`btn btn-sm ${t === "site" ? "btn-primary" : "btn-ghost"}`} disabled={busy || !usable(t) || pending(t).length === 0} onClick={() => publish(t, pending(t))}>
             {usable(t) ? `Publicar no ${NAMES[t]} (${pending(t).length})` : `${NAMES[t]}: não conectado`}
           </button>
         ))}
@@ -92,9 +102,9 @@ export default function PublishTable({ rows, csrf, connected, simulate }: { rows
                 <td><input type="checkbox" aria-label={`Marcar ${r.name}`} disabled={busy} checked={picked.has(r.id)} onChange={() => toggle(r.id)} /></td>
                 <td><Link href={`/painel/veiculos/${r.id}?aba=publicar`}><strong>{r.name}</strong></Link>{!r.hasPhoto && <span className="tag">Sem foto</span>}</td>
                 <td>{r.plate || "—"}</td>
-                <td>{r.site ? <><span className="tag tag-ok">Publicado</span> <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => unpublish(r)}>Tirar</button></> : <span className="muted">—</span>}</td>
-                <td>{badge(r.instagram)}</td>
-                <td>{badge(r.facebook)}</td>
+                <td>{cell(r, "site", r.site && <><span className="tag tag-ok">Publicado</span> <button type="button" className="btn btn-ghost btn-sm" disabled={busy} onClick={() => unpublish(r)}>Tirar</button></>)}</td>
+                <td>{cell(r, "instagram", badge(r.instagram))}</td>
+                <td>{cell(r, "facebook", badge(r.facebook))}</td>
               </tr>
             ))}
           </tbody>
