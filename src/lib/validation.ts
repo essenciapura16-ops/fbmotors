@@ -9,7 +9,7 @@ import { ageFrom, isValidCpf, isValidMobile, onlyDigits } from "./br";
 const year = new Date().getFullYear();
 
 // Remove caracteres de controle (exceto quebra de linha/tab) e espaços nas pontas.
-const clean = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g, "").trim();
+export const clean = (s: string) => s.replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F\u202A-\u202E\u2066-\u2069]/g, "").trim();
 const text = (max: number) => z.string().transform(clean).pipe(z.string().max(max));
 const requiredText = (max: number) => z.string().transform(clean).pipe(z.string().min(1).max(max));
 

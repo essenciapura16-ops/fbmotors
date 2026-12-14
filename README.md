@@ -40,6 +40,22 @@ Sem `DATABASE_URL`, o projeto usa um banco embutido em `.data/` (não vai para o
 | `npm run audit:secrets` | procura credenciais expostas (rode depois do build) |
 | `npm run audit:headers -- https://dominio` | confere cabeçalhos e rotas protegidas |
 
+## Painel de gestão
+
+| Aba | O que faz |
+|---|---|
+| Início | agenda, retornos, contas a vencer, aniversariantes e números do mês |
+| CRM, Agenda, Clientes e fornecedores | atendimento por etapa, compromissos, cadastros e aniversariantes |
+| Estoque, Pendências, Tabela de preços, Avaliações | busca por placa/chassi, dados internos, checklist, custos e preços em lote |
+| Publicações | site, Instagram e Facebook por veículo, com publicação em lote |
+| Vendas, Financeiro, Notas fiscais, Documentos, Relatórios | venda gera as contas a receber; contratos para imprimir; exportação CSV |
+| Usuários, Configurações | papéis (administrador/vendedor), dados da empresa e últimas ações |
+
+Cadastros simples usam a mesma ficha (`painel/(protegido)/ficha`) e as regras de `src/lib/records.ts`.
+Ações com regra própria (venda, preços, usuários) ficam em `src/app/painel/gestao.ts`.
+
+Não faz: emitir NF-e, assinatura digital, SMS, consulta automática ao DETRAN/FIPE e envio a portais de anúncio.
+
 ## Estrutura
 
 ```

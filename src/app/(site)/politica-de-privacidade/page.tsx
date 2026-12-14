@@ -35,7 +35,13 @@ export default function PrivacidadePage() {
         nome completo, celular, CPF, e-mail, data de nascimento, valor de entrada, número de parcelas e, se for o
         caso, o veículo de interesse. Esses dados são necessários para a análise de crédito junto às instituições
         financeiras. Eles são enviados por e-mail diretamente à equipe da FB Motors e <strong>não ficam gravados no
-        site</strong> (não há banco de dados de clientes no site).
+        site</strong>.
+      </p>
+      <p>
+        <strong>Atendimento e venda na loja:</strong> quando você é atendido, negocia ou compra um veículo conosco, a
+        equipe pode registrar em nosso sistema interno, de acesso restrito, nome, telefone, e-mail, CPF/CNPJ, RG, data
+        de nascimento, endereço, veículo de interesse e histórico da negociação, para conduzir o atendimento, elaborar
+        contratos e cumprir obrigações legais.
       </p>
       <p>
         <strong>Formulário de contato do rodapé:</strong> apenas monta uma mensagem e a abre no seu WhatsApp; nada é

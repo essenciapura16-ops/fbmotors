@@ -1,6 +1,6 @@
 "use client";
 
-import { useActionState } from "react";
+import { startTransition, useActionState } from "react";
 import type { Vehicle } from "@/db/schema";
 import { saveVehicleAction } from "../../actions";
 
@@ -11,7 +11,14 @@ export default function VehicleForm({ csrf, v }: { csrf: string; v?: Vehicle }) 
   const price = v?.priceCents != null ? String(Math.round(v.priceCents / 100)) : "";
 
   return (
-    <form action={action} className="panel">
+    <form
+      className="panel"
+      onSubmit={(e) => {
+        e.preventDefault(); // se houver erro, mantém o que foi digitado
+        const data = new FormData(e.currentTarget);
+        startTransition(() => action(data));
+      }}
+    >
       <input type="hidden" name="csrf" value={csrf} />
       {v && <input type="hidden" name="id" value={v.id} />}
       {state?.error && (

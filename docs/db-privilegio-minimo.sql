@@ -19,9 +19,11 @@ REVOKE CREATE ON SCHEMA public FROM fbm_app;
 REVOKE CREATE ON SCHEMA public FROM PUBLIC;
 
 -- 3) Permissões por tabela (somente o necessário):
-GRANT SELECT, INSERT, UPDATE, DELETE ON vehicles, vehicle_photos, sessions, rate_limits TO fbm_app;
-GRANT SELECT, UPDATE ON admin_users TO fbm_app;           -- não pode criar nem apagar administradores
-GRANT INSERT ON audit_log TO fbm_app;                       -- trilha de auditoria: só inclusão
+GRANT SELECT, INSERT, UPDATE, DELETE ON vehicles, vehicle_photos, social_posts, sessions, rate_limits TO fbm_app;
+GRANT SELECT, INSERT, UPDATE, DELETE ON contacts, vehicle_internal, leads, appointments, appraisals, finance_entries, invoices TO fbm_app;
+GRANT SELECT, INSERT, UPDATE ON sales, app_settings TO fbm_app; -- venda não se apaga: cancela
+GRANT SELECT, INSERT, UPDATE ON admin_users TO fbm_app;   -- cria e bloqueia usuários (tela Usuários), mas não apaga
+GRANT SELECT, INSERT ON audit_log TO fbm_app;             -- trilha de auditoria: lê e inclui, não altera nem apaga
 GRANT USAGE, SELECT ON ALL SEQUENCES IN SCHEMA public TO fbm_app;
 
 -- 4) Novas migrações: depois de cada `npm run db:migrate` que criar tabelas, repita os GRANTs

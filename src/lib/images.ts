@@ -38,3 +38,22 @@ export async function processVehicleImage(
 
   return { data, thumb, width: info.width, height: info.height };
 }
+
+/**
+ * Foto para Instagram/Facebook: JPEG 1440x1080 (4:3). Todas saem no mesmo formato porque o
+ * carrossel corta as demais pela primeira. O carro nunca é cortado: se a proporção for outra
+ * (ex.: foto em pé), a sobra é preenchida com a própria foto desfocada.
+ */
+export async function socialJpeg(input: Buffer): Promise<Buffer> {
+  const size = { width: 1440, height: 1080 };
+  const opts = { limitInputPixels: MAX_PIXELS };
+  const front = await sharp(input, opts).resize({ ...size, fit: "inside" }).toBuffer();
+  return sharp(input, opts)
+    .resize({ ...size, fit: "cover" })
+    .blur(30)
+    .modulate({ brightness: 0.8 })
+    .composite([{ input: front, gravity: "centre" }])
+    .toColourspace("srgb")
+    .jpeg({ quality: 88 })
+    .toBuffer();
+}

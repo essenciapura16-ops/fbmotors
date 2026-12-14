@@ -9,7 +9,7 @@ export type VehicleWithPhotos = Vehicle & { photos: VehiclePhoto[] };
 export const PAGE_SIZE = 12;
 
 /** Escapa curingas do LIKE para que a busca do visitante seja literal. */
-const likeEscape = (s: string) => s.replace(/[\\%_]/g, (m) => "\\" + m);
+export const likeEscape = (s: string) => s.replace(/[\\%_]/g, (m) => "\\" + m);
 
 async function attachPhotos(list: Vehicle[], maxPhotos: number | boolean = false): Promise<VehicleWithPhotos[]> {
   const limit = maxPhotos === true ? 1 : maxPhotos === false ? Infinity : maxPhotos;

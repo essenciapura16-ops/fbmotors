@@ -2,8 +2,9 @@
 
 import { and, eq, ne, sql } from "drizzle-orm";
 import { revalidatePath } from "next/cache";
-import { redirect, unstable_rethrow } from "next/navigation";
+import { redirect } from "next/navigation";
 import { getDb, schema } from "@/db";
+import { failure, GENERIC, guard, pgCode, type FormState } from "@/lib/action-guard";
 import {
   audit,
   createSession,
@@ -11,44 +12,23 @@ import {
   destroyOtherSessions,
   destroySession,
   getSession,
-  type AdminSession,
 } from "@/lib/auth";
+import { captionProblem } from "@/lib/caption";
+import { env } from "@/lib/env";
 import { log } from "@/lib/log";
 import { hashPassword, passwordProblem, verifyPassword } from "@/lib/password";
 import { clearLimit, hit } from "@/lib/rate-limit";
 import { assertSameOrigin, clientIp, hashKey, SecurityError } from "@/lib/request";
+import { publishSocial, type ChannelResult } from "@/lib/social";
 import { deleteImage } from "@/lib/storage";
 import { loginSchema, slugify, vehicleSchema } from "@/lib/validation";
+import { adminGetVehicle } from "@/lib/vehicles";
 
-export type FormState = { error?: string; ok?: string; email?: string } | undefined;
-
-const GENERIC = "Não foi possível concluir a operação. Tente novamente.";
 const LOGIN_FAIL = "E-mail ou senha incorretos, ou acesso temporariamente bloqueado.";
 
 // Hash "falso" usado quando o e-mail não existe, para o tempo de resposta não revelar quais contas existem.
 let dummyHash: Promise<string> | undefined;
 const getDummyHash = () => (dummyHash ??= hashPassword("dummy-password-for-timing-only-" + Math.random()));
-
-/** Guarda comum de toda ação administrativa: origem, sessão, CSRF e limite de requisições. */
-async function guard(formData: FormData): Promise<AdminSession> {
-  await assertSameOrigin();
-  const session = await getSession();
-  if (!session) redirect("/painel/login");
-  if (!csrfMatches(session, formData.get("csrf"))) throw new SecurityError("csrf");
-  const rl = await hit(`admin:user:${session.user.id}`, 120, 60);
-  if (!rl.allowed) throw new SecurityError("rate");
-  return session;
-}
-
-function failure(event: string, err: unknown): FormState {
-  unstable_rethrow(err); // deixa redirect()/notFound() do Next seguirem normalmente
-  if (err instanceof SecurityError) {
-    log.warn("security.blocked", { event, reason: err.reason });
-    return { error: err.reason === "rate" ? "Muitas requisições. Aguarde um minuto." : "Requisição inválida. Recarregue a página." };
-  }
-  log.error(event, { err });
-  return { error: GENERIC };
-}
 
 // ------------------------------------------------------------------ login
 export async function loginAction(_prev: FormState, formData: FormData): Promise<FormState> {
@@ -79,9 +59,9 @@ async function loginInner(formData: FormData): Promise<FormState> {
     const db = await getDb();
     const [user] = await db.select().from(schema.adminUsers).where(eq(schema.adminUsers.email, email)).limit(1);
 
-    if (!user) {
+    if (!user || !user.active) {
       await verifyPassword(await getDummyHash(), password);
-      log.warn("auth.failed", { reason: "unknown_user" });
+      log.warn("auth.failed", { reason: user ? "inactive" : "unknown_user" });
       return { error: LOGIN_FAIL };
     }
     if (user.lockedUntil && user.lockedUntil.getTime() > Date.now()) {
@@ -228,7 +208,7 @@ async function uniqueSlug(base: string, exceptId?: number): Promise<string> {
 
 export async function deleteVehicleAction(formData: FormData): Promise<void> {
   try {
-    const session = await guard(formData);
+    const session = await guard(formData, true);
     const id = Number(formData.get("id"));
     if (!Number.isSafeInteger(id) || id <= 0) return;
     const db = await getDb();
@@ -238,10 +218,12 @@ export async function deleteVehicleAction(formData: FormData): Promise<void> {
     await audit(session.user.id, "veiculo_excluido", `#${id}`);
     revalidatePath("/", "layout");
   } catch (err) {
+    // 23503: existe venda ligada a este veículo
+    if (pgCode(err) === "23503") redirect(`/painel/veiculos/${Number(formData.get("id"))}?erro=venda`);
     failure("vehicle.delete_error", err);
     return;
   }
-  redirect("/painel?excluido=1");
+  redirect("/painel/estoque?excluido=1");
 }
 
 export async function deletePhotoAction(formData: FormData): Promise<void> {
@@ -278,6 +260,47 @@ export async function coverPhotoAction(formData: FormData): Promise<void> {
     revalidatePath("/", "layout");
   } catch (err) {
     failure("photo.cover_error", err);
+  }
+}
+
+// ------------------------------------------------------------------ publicação
+export type PublishResult = ChannelResult;
+
+/** Publica o veículo em UM destino (site, Instagram ou Facebook); a tela chama uma vez por destino. */
+export async function publishAction(formData: FormData): Promise<PublishResult> {
+  try {
+    const session = await guard(formData);
+    const id = Number(formData.get("id"));
+    const target = String(formData.get("target") ?? "");
+    const v = Number.isSafeInteger(id) && id > 0 ? await adminGetVehicle(id) : null;
+    if (!v) return { status: "falhou", message: "Veículo não encontrado." };
+
+    if (target === "site") {
+      if (v.status === "vendido") return { status: "falhou", message: "O veículo está marcado como vendido." };
+      const db = await getDb();
+      await db.update(schema.vehicles).set({ published: true, updatedAt: new Date() }).where(eq(schema.vehicles.id, id));
+      await audit(session.user.id, "veiculo_publicado_site", `#${id}`);
+      revalidatePath("/", "layout");
+      return { status: "publicado" };
+    }
+    if (target !== "instagram" && target !== "facebook") return { status: "falhou", message: GENERIC };
+
+    const text = String(formData.get("caption") ?? "").replace(/\r\n/g, "\n").trim();
+    const problem = captionProblem(text);
+    if (problem) return { status: "falhou", message: problem };
+    const rl = await hit(`social:user:${session.user.id}`, 30, 60 * 60);
+    if (!rl.allowed) return { status: "falhou", message: "Muitas publicações seguidas. Aguarde um pouco." };
+
+    // o link só funciona (e só entra) se o veículo estiver visível no site
+    const caption = target === "facebook" && v.published ? `${text}\n\n${env.siteUrl}/veiculo/${v.slug}` : text;
+    const result = await publishSocial(v, target, caption, formData.get("repost") === "1");
+    await audit(session.user.id, `${target}_${result.status}`, `#${id}`);
+    return result;
+  } catch (err) {
+    // publishSocial trata as próprias falhas; aqui só chega erro de segurança ou de banco
+    const blocked = err instanceof SecurityError;
+    const f = failure("social.publish_error", err);
+    return { status: blocked ? "falhou" : "incerto", message: blocked ? f?.error : "Não foi possível confirmar o resultado. Recarregue a página e confira." };
   }
 }
 

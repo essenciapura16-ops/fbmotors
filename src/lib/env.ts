@@ -18,6 +18,10 @@ const schema = z.object({
   RESEND_API_KEY: z.string().optional(),
   EMAIL_FROM: z.string().optional(),
   LEADS_EMAIL_TO: z.string().optional(),
+  META_ACCESS_TOKEN: z.string().optional(),
+  META_PAGE_ID: z.string().regex(/^\d+$/).optional(),
+  META_IG_USER_ID: z.string().regex(/^\d+$/).optional(),
+  META_GRAPH_VERSION: z.string().regex(/^v\d+\.\d+$/).default("v26.0"),
 });
 
 const parsed = schema.safeParse({
@@ -28,6 +32,10 @@ const parsed = schema.safeParse({
   RESEND_API_KEY: process.env.RESEND_API_KEY || undefined,
   EMAIL_FROM: process.env.EMAIL_FROM || undefined,
   LEADS_EMAIL_TO: process.env.LEADS_EMAIL_TO || undefined,
+  META_ACCESS_TOKEN: process.env.META_ACCESS_TOKEN || undefined,
+  META_PAGE_ID: process.env.META_PAGE_ID || undefined,
+  META_IG_USER_ID: process.env.META_IG_USER_ID || undefined,
+  META_GRAPH_VERSION: process.env.META_GRAPH_VERSION || undefined,
 });
 
 if (!parsed.success) {
@@ -75,6 +83,13 @@ export const env = {
       .map((s) => s.trim())
       .filter((s) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(s))
       .slice(0, 5),
+  },
+  /** Publicação no Instagram e na Página do Facebook. Opcional: sem ela, o painel publica só no site. */
+  meta: {
+    token: raw.META_ACCESS_TOKEN ?? "",
+    pageId: raw.META_PAGE_ID ?? "",
+    igUserId: raw.META_IG_USER_ID ?? "",
+    version: raw.META_GRAPH_VERSION,
   },
   get blobToken() {
     return isProd ? required("BLOB_READ_WRITE_TOKEN", raw.BLOB_READ_WRITE_TOKEN) : raw.BLOB_READ_WRITE_TOKEN ?? "";

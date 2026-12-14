@@ -22,7 +22,7 @@ const TOUCH_EVERY_MS = 5 * 60 * 1000;
 const sha256 = (v: string) => createHash("sha256").update(v).digest("hex");
 
 export type AdminSession = {
-  user: { id: number; name: string; email: string };
+  user: { id: number; name: string; email: string; role: "admin" | "vendedor" };
   csrfToken: string;
   idHash: string;
 };
@@ -68,6 +68,8 @@ export const getSession = cache(async (): Promise<AdminSession | null> => {
       userId: schema.adminUsers.id,
       name: schema.adminUsers.name,
       email: schema.adminUsers.email,
+      role: schema.adminUsers.role,
+      active: schema.adminUsers.active,
       passwordChangedAt: schema.adminUsers.passwordChangedAt,
     })
     .from(schema.sessions)
@@ -78,6 +80,7 @@ export const getSession = cache(async (): Promise<AdminSession | null> => {
   if (!row) return null;
   const now = Date.now();
   const expired =
+    !row.active ||
     row.expiresAt.getTime() <= now ||
     now - row.lastSeenAt.getTime() > IDLE_TTL_MS ||
     row.createdAt.getTime() < row.passwordChangedAt.getTime() - 1000;
@@ -92,7 +95,7 @@ export const getSession = cache(async (): Promise<AdminSession | null> => {
       .where(eq(schema.sessions.idHash, idHash));
   }
   return {
-    user: { id: row.userId, name: row.name, email: row.email },
+    user: { id: row.userId, name: row.name, email: row.email, role: row.role },
     csrfToken: row.csrfToken,
     idHash: row.idHash,
   };
@@ -102,6 +105,13 @@ export const getSession = cache(async (): Promise<AdminSession | null> => {
 export async function requireAdmin(): Promise<AdminSession> {
   const session = await getSession();
   if (!session) redirect("/painel/login");
+  return session;
+}
+
+/** Páginas só do administrador (dinheiro, usuários, relatórios). */
+export async function requireManager(): Promise<AdminSession> {
+  const session = await requireAdmin();
+  if (session.user.role !== "admin") redirect("/painel");
   return session;
 }
 

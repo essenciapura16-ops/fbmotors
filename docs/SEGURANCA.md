@@ -64,7 +64,13 @@ do próprio site ou do Vercel Blob (HTTPS) e `upgrade-insecure-requests` na CSP.
   as variáveis sem valores.
 - Mapas de código-fonte desativados em produção (`productionBrowserSourceMaps: false`).
 - Banco com **privilégio mínimo**: script em `docs/db-privilegio-minimo.sql` (o site não pode criar
-  nem apagar tabelas, nem criar administradores).
+  nem apagar tabelas). Como o painel agora tem a tela Usuários, ele pode criar usuários.
+- **Dados internos separados**: placa, chassi, custo, clientes e financeiro ficam em tabelas próprias, que
+  nenhuma consulta do site público lê.
+- **Dois papéis**: administrador e vendedor. O vendedor não vê custos, financeiro, notas, relatórios,
+  usuários nem vendas de outros. A regra vale no servidor (`requireManager`, `guard(…, true)`), não só no menu.
+- **Exportação CSV** só para administrador, com limite de uso, registro na auditoria e proteção contra
+  fórmulas do Excel (`src/app/api/admin/export/route.ts`).
 - **Logs sem dados sensíveis**: `src/lib/log.ts` mascara campos como senha/token/cookie/hash, e-mails
   e IPs. O rate limit guarda só um HMAC do IP (não reversível sem o segredo).
 - Trilha de auditoria (`audit_log`): login, falhas, criação/edição/exclusão de veículos e fotos,
@@ -191,6 +197,10 @@ do próprio site ou do Vercel Blob (HTTPS) e `upgrade-insecure-requests` na CSP.
 - **Estoque duplicado**: hoje o estoque da FB Motors é gerenciado na SIG Veículos. Com o painel
   próprio, a equipe precisará cadastrar os veículos aqui também. Se a SIG oferecer API/feed (XML),
   vale avaliar uma integração (com credenciais só no servidor).
+- **Dados pessoais de clientes (LGPD)**: o painel guarda nome, CPF/CNPJ, RG, telefone, nascimento e endereço.
+  Cadastre só o necessário, dê acesso só a quem precisa, bloqueie quem sair da equipe e apague cadastros a
+  pedido do titular, salvo o que a lei manda guardar. Os backups também contêm esses dados.
+- Todos os usuários do painel veem todos os clientes e atendimentos.
 - Sem autenticação em dois fatores no painel (recomendado se houver mais de um usuário).
 - `style-src 'unsafe-inline'` na CSP (ver seção 2).
 - O IP do cliente é lido de `x-forwarded-for`, confiável na Vercel. Em outra hospedagem, revisar
