@@ -46,8 +46,8 @@ export async function GET(req: Request) {
     for (const e of await db.select().from(f).where(and(gte(f.dueDate, from), lte(f.dueDate, to))).orderBy(asc(f.dueDate))) rows.push([e.kind, e.description, e.category, formatDate(e.dueDate), e.paidDate ? formatDate(e.paidDate) : "", e.method, brl(e.amountCents), e.reconciled ? "sim" : "não"]);
   } else if (tipo === "contatos") {
     const c = schema.contacts;
-    rows = [["Tipo", "Nome", "CPF/CNPJ", "Telefone", "E-mail", "Nascimento", "Cidade", "Endereço"]];
-    for (const r of await db.select().from(c).orderBy(asc(c.name))) rows.push([r.kind, r.name, r.document, r.phone, r.email, r.birthDate ? formatDate(r.birthDate) : "", r.city, r.address]);
+    rows = [["Tipo", "Nome", "CPF/CNPJ", "Telefone", "E-mail", "Nascimento", "Cidade", "Endereço", "Serviço", "Valor do serviço"]];
+    for (const r of await db.select().from(c).orderBy(asc(c.name))) rows.push([r.kind, r.name, r.document, r.phone, r.email, r.birthDate ? formatDate(r.birthDate) : "", r.city, r.address, r.service, brl(r.serviceCents)]);
   } else return new Response("Exportação inválida.", { status: 400 });
 
   await audit(session.user.id, "exportacao", tipo);

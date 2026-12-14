@@ -151,6 +151,8 @@ export const contacts = pgTable(
     birthDate: date("birth_date", { mode: "string" }),
     address: text("address").notNull().default(""),
     city: text("city").notNull().default(""),
+    service: text("service").notNull().default(""), // fornecedor: o que faz (ex.: lavação)
+    serviceCents: integer("service_cents"), // fornecedor: quanto cobra normalmente
     notes: text("notes").notNull().default(""),
     createdAt: ts("created_at").notNull().defaultNow(),
   },

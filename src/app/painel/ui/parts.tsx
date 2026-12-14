@@ -12,6 +12,7 @@ export type Field = {
   required?: boolean;
   max?: number;
   full?: boolean;
+  className?: string;
   hint?: string;
   list?: string[]; // sugestões de preenchimento
   placeholder?: string;
@@ -32,7 +33,7 @@ export function Fields({ fields }: { fields: Field[] }) {
             </label>
           );
         return (
-          <div key={f.name} className={f.full || f.type === "textarea" ? "field full" : "field"}>
+          <div key={f.name} className={`field${f.full || f.type === "textarea" ? " full" : ""}${f.className ? ` ${f.className}` : ""}`}>
             <label htmlFor={f.name}>
               {f.label}
               {f.required && " *"}

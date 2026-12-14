@@ -1,5 +1,5 @@
 import "server-only";
-import { and, asc, desc, eq, gte, inArray, isNull, lte, ne } from "drizzle-orm";
+import { and, asc, desc, eq, gt, gte, inArray, isNull, lte, ne } from "drizzle-orm";
 import { getDb, schema } from "@/db";
 import type { Vehicle, VehicleInternal } from "@/db/schema";
 import { site } from "@/config/site";
@@ -71,6 +71,16 @@ export async function contactOptions(kind?: "cliente" | "fornecedor"): Promise<O
     .where(kind ? eq(schema.contacts.kind, kind) : undefined)
     .orderBy(asc(schema.contacts.name));
   return rows.map((r) => [String(r.id), r.name]);
+}
+/** Fornecedores com valor combinado, para lançar o serviço com um clique. */
+export async function pricedSuppliers() {
+  const db = await getDb();
+  const c = schema.contacts;
+  return db
+    .select({ id: c.id, name: c.name, service: c.service, serviceCents: c.serviceCents })
+    .from(c)
+    .where(and(eq(c.kind, "fornecedor"), gt(c.serviceCents, 0)))
+    .orderBy(asc(c.service), asc(c.name));
 }
 export async function userOptions(): Promise<Option[]> {
   const db = await getDb();

@@ -7,7 +7,7 @@ import { requireAdmin } from "@/lib/auth";
 import { defaultCaption } from "@/lib/caption";
 import { env } from "@/lib/env";
 import { formatDate, formatMoney, formatPrice } from "@/lib/format";
-import { CHECKLIST, contactOptions, daysInStock, expenseMap, getSettings, internalMap, listSales, pendencies, PLATING } from "@/lib/manage";
+import { CHECKLIST, contactOptions, daysInStock, expenseMap, getSettings, internalMap, listSales, pendencies, PLATING, pricedSuppliers } from "@/lib/manage";
 import { channelConfigured } from "@/lib/meta";
 import { socialHistory } from "@/lib/social";
 import { thumbOf } from "@/lib/thumb";
@@ -92,10 +92,11 @@ export default async function EditVehiclePage({ params, searchParams }: Props) {
   } else if (aba === "custos") {
     const db = await getDb();
     const f = schema.financeEntries;
-    const [entries, spentMap, sales] = await Promise.all([
+    const [entries, spentMap, sales, suppliers] = await Promise.all([
       db.select().from(f).where(and(eq(f.vehicleId, v.id), eq(f.kind, "pagar"))).orderBy(desc(f.dueDate)),
       expenseMap(),
       listSales(),
+      pricedSuppliers(),
     ]);
     const spent = spentMap.get(v.id) ?? 0;
     const price = sales.find((s) => s.sale.vehicleId === v.id)?.sale.priceCents ?? v.priceCents;
@@ -111,6 +112,9 @@ export default async function EditVehiclePage({ params, searchParams }: Props) {
         </div>
         <div className="page-actions" style={{ marginBottom: "1rem" }}>
           <Link className="btn btn-primary btn-sm" href={`/painel/ficha/lancamento/novo?kind=pagar&vehicleId=${v.id}&category=${encodeURIComponent("Oficina e revisão")}`}>+ Lançar gasto</Link>
+          {suppliers.map((s) => (
+            <Link key={s.id} className="btn btn-ghost btn-sm" href={`/painel/ficha/lancamento/novo?kind=pagar&vehicleId=${v.id}&contactId=${s.id}`}>+ {s.service || s.name} · {formatMoney(s.serviceCents)}{s.service ? ` (${s.name})` : ""}</Link>
+          ))}
         </div>
         <Table
           empty="Nenhum gasto lançado para este veículo."

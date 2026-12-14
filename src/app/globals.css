@@ -3498,3 +3498,7 @@ a.tile:hover {
 .admin-layout .admin-table td:nth-child(2) {
   min-width: 170px;
 }
+/* serviço e valor só aparecem quando o tipo é fornecedor */
+form:has(select[name="kind"] option[value="cliente"]:checked) .only-supplier {
+  display: none;
+}

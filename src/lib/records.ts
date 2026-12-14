@@ -55,8 +55,8 @@ export const RECORDS = {
     table: schema.contacts,
     schema: z.object({
       kind: z.enum(["cliente", "fornecedor"]), name: required(120), document, rg: text(20), phone: digits(13), email,
-      birthDate: date, address: text(160), city: text(80), notes: text(2000),
-    }),
+      birthDate: date, address: text(160), city: text(80), service: text(80), serviceCents: money, notes: text(2000),
+    }).transform((d) => (d.kind === "fornecedor" ? d : { ...d, service: "", serviceCents: null })),
     list: (d) => `/painel/contatos?tipo=${d.kind}`,
   },
   lead: {
@@ -117,7 +117,7 @@ export type RecordType = keyof typeof RECORDS;
 export const recordDef = (tipo: string): Def | null => (Object.hasOwn(RECORDS, tipo) ? (RECORDS[tipo as RecordType] as Def) : null);
 
 export const FIELD_LABELS: Record<string, string> = {
-  name: "nome", document: "CPF/CNPJ", email: "e-mail", birthDate: "nascimento", phone: "telefone", title: "título", day: "data", time: "hora",
+  name: "nome", serviceCents: "valor do serviço", document: "CPF/CNPJ", email: "e-mail", birthDate: "nascimento", phone: "telefone", title: "título", day: "data", time: "hora",
   vehicle: "veículo", plate: "placa", km: "quilometragem", ownerPhone: "telefone", askingCents: "valor pedido", fipeCents: "FIPE",
   repairCents: "reparos", offerCents: "oferta", description: "descrição", amountCents: "valor", dueDate: "vencimento", paidDate: "data do pagamento",
   number: "número", issuedOn: "emissão", accessKey: "chave de acesso (44 caracteres)", nextContact: "próximo contato", renavam: "Renavam",

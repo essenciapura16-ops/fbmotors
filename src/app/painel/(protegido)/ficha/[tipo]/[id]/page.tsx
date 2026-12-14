@@ -1,6 +1,6 @@
 import { notFound, redirect } from "next/navigation";
 import { eq } from "drizzle-orm";
-import { getDb } from "@/db";
+import { getDb, schema } from "@/db";
 import { requireAdmin } from "@/lib/auth";
 import { todayISO } from "@/lib/format";
 import { APPRAISAL, CATEGORIES, CHEQUE, contactOptions, getSettings, STAGES, userOptions, vehicleOptions } from "@/lib/manage";
@@ -11,6 +11,7 @@ import { Fields, moneyValue, PageHead, type Field } from "../../../../ui/parts";
 
 type Row = Record<string, string | number | boolean | null | undefined>;
 const SOURCES = ["Instagram", "Facebook", "Site", "WhatsApp", "Indicação", "Passou na loja", "Portal de anúncios"];
+const SERVICES = ["Lavação", "Polimento", "Higienização", "Mecânica", "Funilaria e pintura", "Elétrica", "Pneus", "Despachante", "Guincho"];
 const EVENTS = ["Visita", "Test-drive", "Entrega", "Emplacamento", "Oficina", "Vistoria", "Outro"];
 
 async function fieldsFor(tipo: RecordType, r: Row, isNew: boolean, userId: number): Promise<Field[]> {
@@ -22,6 +23,8 @@ async function fieldsFor(tipo: RecordType, r: Row, isNew: boolean, userId: numbe
       return [
         { name: "kind", label: "Tipo", type: "select", options: [["cliente", "Cliente"], ["fornecedor", "Fornecedor"]], value: r.kind ?? "cliente", required: true },
         { name: "name", label: "Nome completo ou razão social", value: r.name, required: true },
+        { name: "service", label: "Serviço que presta", value: r.service, max: 80, list: SERVICES, placeholder: "Ex.: Lavação", className: "only-supplier" },
+        { ...money("serviceCents", "Valor do serviço (R$)"), hint: "Preenche sozinho ao lançar o gasto. Dá para mudar em cada lançamento.", className: "only-supplier" },
         { name: "document", label: "CPF ou CNPJ", value: r.document, max: 18 },
         { name: "rg", label: "RG", value: r.rg, max: 20 },
         { name: "phone", label: "Telefone / WhatsApp", type: "tel", value: r.phone, max: 20, placeholder: "(48) 99999-9999" },
@@ -116,6 +119,16 @@ export default async function FichaPage({ params, searchParams }: { params: Prom
   if (isNew) {
     const sp = await searchParams; // atalhos: ?kind=receber&vehicleId=12
     for (const key of ["kind", "vehicleId", "contactId", "category"]) if (typeof sp[key] === "string") row[key] = sp[key]!.slice(0, 60);
+    // Serviço de fornecedor: já traz descrição, valor e categoria do cadastro.
+    if (tipo === "lancamento" && /^[1-9]\d{0,8}$/.test(String(row.contactId ?? ""))) {
+      const db = await getDb();
+      const [c] = await db.select().from(schema.contacts).where(eq(schema.contacts.id, Number(row.contactId))).limit(1);
+      if (c?.kind === "fornecedor") {
+        row.description = c.service || c.name;
+        row.amountCents = c.serviceCents;
+        row.category ??= /lava|polim|higien|est[eé]t/i.test(c.service) ? "Estética e lavagem" : "";
+      }
+    }
   } else {
     if (!/^[1-9]\d{0,8}$/.test(id)) notFound();
     const db = await getDb();
